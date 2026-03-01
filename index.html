@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Balon Patlatma</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #90d7ff, #d7f5ff);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+    .game {
+      width: min(95vw, 520px);
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    h1 { margin: 4px 0 8px; font-size: 1.5rem; }
+    .stats { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 700; }
+    .playfield {
+      position: relative;
+      height: 380px;
+      border: 2px dashed #5bbef0;
+      border-radius: 12px;
+      background: #eaffff;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    .balloon {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: bold;
+      user-select: none;
+      transform: translate(-50%, -50%);
+      box-shadow: inset -8px -12px 0 rgba(0,0,0,.1), 0 6px 10px rgba(0,0,0,.15);
+    }
+    .balloon::after {
+      content: '';
+      position: absolute;
+      width: 4px;
+      height: 30px;
+      background: #666;
+      bottom: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: white;
+      background: #0068d6;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 0, 0, 0.45);
+      color: white;
+      font-size: 1.2rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <h1>🎈 Balon Patlatma</h1>
+    <div class="stats">
+      <span>Skor: <strong id="score">0</strong></span>
+      <span>Süre: <strong id="time">30</strong>s</span>
+    </div>
+    <section id="playfield" class="playfield" aria-label="oyun alanı"></section>
+    <button id="startBtn">Oyunu Başlat</button>
+    <div id="overlay" class="overlay"></div>
+  </main>
+
+  <script>
+    const playfield = document.getElementById('playfield');
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const startBtn = document.getElementById('startBtn');
+    const overlay = document.getElementById('overlay');
+
+    const colors = ['#ff5e7e', '#fc8f2a', '#20b66f', '#6a5cff', '#f054cc'];
+    let score = 0;
+    let timeLeft = 30;
+    let spawnInterval;
+    let timerInterval;
+    let running = false;
+
+    function random(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function spawnBalloon() {
+      if (!running) return;
+      const balloon = document.createElement('button');
+      balloon.className = 'balloon';
+      balloon.style.background = colors[random(0, colors.length - 1)];
+      balloon.style.left = `${random(12, 88)}%`;
+      balloon.style.top = `${random(12, 80)}%`;
+      balloon.textContent = '+1';
+      balloon.setAttribute('aria-label', 'balon');
+
+      balloon.addEventListener('click', () => {
+        score += 1;
+        scoreEl.textContent = score;
+        balloon.remove();
+      });
+
+      playfield.appendChild(balloon);
+      setTimeout(() => balloon.remove(), 1300);
+    }
+
+    function startGame() {
+      if (running) return;
+      running = true;
+      score = 0;
+      timeLeft = 30;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      overlay.classList.remove('show');
+      playfield.innerHTML = '';
+
+      spawnInterval = setInterval(spawnBalloon, 450);
+      timerInterval = setInterval(() => {
+        timeLeft -= 1;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function endGame() {
+      running = false;
+      clearInterval(spawnInterval);
+      clearInterval(timerInterval);
+      playfield.innerHTML = '';
+      overlay.innerHTML = `Süre bitti!<br>Skorun: ${score}`;
+      overlay.classList.add('show');
+    }
+
+    startBtn.addEventListener('click', startGame);
+  </script>
+</body>
+</html>
